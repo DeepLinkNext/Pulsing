@@ -198,6 +198,9 @@ nav:
       - Actor Addressing: design/actor-addressing.md
     - Implementation:
       - Agent Mailboxes: design/agent-mailboxes.md
+      - Team Board: design/team-board.md
+      - Team Protocol: design/team-protocol.md
+      - Actor Durability: design/actor-durability.md
       - AS Actor Decorator: design/as-actor-decorator.md
       - TensorMessage Transport: design/tensor-message-transport.md
       - System Actors: design/system-actors.md
