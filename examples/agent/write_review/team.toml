@@ -1,0 +1,84 @@
+# A write-review team. Every key is optional; these are the defaults.
+#
+# Which model answers is decided in two places:
+#   1. here: `model` is what every worker is started with (`codex -m <model>`). Leave it
+#      empty to use whatever your Codex is configured with.
+#   2. in Codex's own config.toml: where the model is served. Any provider Codex can talk
+#      to works, including an OpenAI-compatible endpoint:
+#
+#         model = "your-model"
+#         [model_providers.your-endpoint]
+#         name = "Your endpoint"
+#         base_url = "https://your-endpoint.example/v1"
+#         env_key = "YOUR_ENDPOINT_API_KEY"     # read from the environment, never written down
+#         wire_api = "chat"                      # or "responses"
+#
+#      and point `model` at it with `model_provider = "your-endpoint"`.
+
+[team]
+name = "write-review"
+codex = "codex"          # the Codex executable that runs every worker
+model = ""               # empty: whatever Codex is configured with
+addr = "127.0.0.1:0"     # the director's Pulsing node; port 0 picks a free one
+
+max_rounds = 3                     # review rounds before the director gives up
+writer_timeout_secs = 1800         # hard cap for one writer round, reminders included
+reviewer_timeout_secs = 600        # a reviewer silent longer than this is "no reply"
+min_reviews = 1                    # fewer replies than this and a round cannot be judged
+max_reminders = 2                  # reminders to the writer per run
+settle_secs = 60                    # after a reply, how long the worker gets to finish its
+                                    # letter before its session is stopped
+
+# The whole run's budget. 0 means no budget. Both are checked before a letter is sent,
+# and every wait is cut to what is left.
+run_budget_secs = 0                 # wall-clock cap for the run, in seconds
+max_letters = 0                     # letters the director may send
+
+# A planning gate. When true, the planner writes a plan first and the writer does not
+# start without it; the plan is saved as plan.md and its hash is in the ledger.
+plan_required = false
+plan_min_chars = 200
+
+# The protocol preset. directed: letters only. hybrid: letters plus a board task per
+# role and round, with a hard rule that a completed task needs evidence.
+mode = "directed"
+
+# Acceptance is the arbiter: the task's own tests, or this command, run by code on the
+# writer's working tree after a review round comes back clean. If the task has an
+# acceptance/ directory and no command is set, that directory is used.
+acceptance_command = ""
+acceptance_command_sandbox = ""     # used when acceptance_sandbox = "bwrap"
+acceptance_timeout_secs = 900
+acceptance_required = false         # true: a task with no acceptance check fails
+# Run acceptance in its own bwrap namespace: worktree, /opt/venv, no network. The
+# test.patch is applied and reverted on the host by code.
+acceptance_sandbox = "none"
+
+# The project's visible test command, put in every writer letter. It is not the
+# acceptance check: that one may apply hidden tests and is the verdict.
+test_command = ""
+
+# What a writer is shown when acceptance fails: the output of checks it could have run
+# itself. The acceptance command's output is never shown (it may name hidden tests).
+# Empty means test_command; empty there too means the failure is named without output.
+feedback_command = ""
+feedback_command_sandbox = ""      # used when acceptance_sandbox = "bwrap"
+
+# Isolation. "none" runs Codex directly in the worktree; "bwrap" runs each session in a
+# bubblewrap namespace that contains only the worktree, this worker's mailbox, the Codex
+# home and the import directories. sandbox_venv, when set, is mounted at /opt/venv so a
+# container test_command can use /opt/venv/bin/python. Acceptance still runs on the host.
+sandbox = "none"
+bwrap = "bwrap"
+sandbox_venv = ""
+# Directories of the repository, relative to its root, that go on PYTHONPATH after the
+# root itself: a src/ layout keeps its package under src/, which a test must import.
+pythonpath = []
+# Copy config.toml and installation_id from this home into <run>/codex-home, so each run
+# starts without the memories, skills and shell snapshots of earlier runs.
+codex_home_template = ""
+
+# One reviewer per check. "builtin" is the checklist in write_review/checklist.py; a path
+# to a file of [[items]] name = "...", focus = "..." replaces it.
+items = "builtin"
+max_items = 8
